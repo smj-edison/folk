@@ -1,16 +1,16 @@
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 #include <pthread.h>
 
 #include "vendor/stb_ds.h"
 
-#include <jim.h>
+#include <libzicl.h>
+#include "zicl-helpers.h"
 
 #include "block-stats.h"
 
-// Running EWMA of Jim_EvalObjVector runtime per filename:lineno.
+// Running EWMA of block eval runtime per filename:lineno.
 // rwlock: rlock for updates to existing entries (ewma/count updated with
 // relaxed atomics), wlock only when inserting a new entry.
 typedef struct {
@@ -58,20 +58,21 @@ void blockStatsUpdate(const char *sourceFileName, int sourceLineNumber,
     pthread_rwlock_unlock(&blockStatsLock);
 }
 
-int __blockRuntimeStatsFunc(Jim_Interp *interp, int argc, Jim_Obj *const *argv) {
-    Jim_Obj *result = Jim_NewListObj(interp, NULL, 0);
+int __blockRuntimeStatsFunc(Zicl_Interp *interp, int argc, Zicl_Shim *argv) {
+    (void)argc;
+    (void)argv;
+    Zicl_List* result = ziclNewList(NULL, 0);
     pthread_rwlock_rdlock(&blockStatsLock);
     for (int i = 0; i < shlen(blockStats); i++) {
-        Jim_Obj *entry = Jim_NewListObj(interp, NULL, 0);
-        Jim_ListAppendElement(interp, entry,
-                              Jim_NewStringObj(interp, blockStats[i].key, -1));
-        Jim_ListAppendElement(interp, entry,
-                              Jim_NewDoubleObj(interp, blockStats[i].ewma_ns));
-        Jim_ListAppendElement(interp, entry,
-                              Jim_NewIntObj(interp, (jim_wide)blockStats[i].count));
-        Jim_ListAppendElement(interp, result, entry);
+        Zicl_Val items[3] = {
+            ziclNewString(blockStats[i].key, -1),
+            Zicl_NewDouble(blockStats[i].ewma_ns),
+            Zicl_NewLong(blockStats[i].count),
+        };
+        Zicl_Val entry = Zicl_BoxList(ziclNewListOwning(items, 3));
+        ziclListAppendOwning(result, entry);
     }
     pthread_rwlock_unlock(&blockStatsLock);
-    Jim_SetResult(interp, result);
-    return JIM_OK;
+    Zicl_SetResultOwning(interp, Zicl_BoxList(result));
+    return ZICL_OK;
 }

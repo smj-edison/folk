@@ -1,6 +1,15 @@
-Wish the web server handles route {/program/(.*)$} with handler {
+Expect! the html library is /htmlLib/
+dict assign $htmlLib html htmlEscape
+
+Wish the web server handles route {/program/(.*)$} with handler [fn {args} {
+    lassign $args 0 1 2 3 4 5 6 7 8 9 QUERY
     set programName $1
     Require! $1 has program code /programCode/
+
+    set replacements [Query! /someone/ wishes program $programName is replaced with /...replacedOpts/]
+    if {[llength $replacements] > 0} {
+        set programCode [dict get [lindex $replacements 0] replacedOpts code]
+    }
 
     html [subst {
         <html>
@@ -14,4 +23,4 @@ Wish the web server handles route {/program/(.*)$} with handler {
         </body>
         </html>
     }]
-}
+}]

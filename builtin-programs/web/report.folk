@@ -1,7 +1,10 @@
+Expect! the html library is /htmlLib/
+dict assign $htmlLib html
+
 When the db library is /dbLib/ {
   set db [__db]
-  Wish the web server handles route "/report" with handler {
-    set aliveCount [$dbLib countAliveStatements $db]
+  Wish the web server handles route "/report" with handler [fn {args} {
+    set aliveCount [dbLib::countAliveStatements $db]
 
     html [subst {
       <html>
@@ -15,5 +18,5 @@ When the db library is /dbLib/ {
       </div>
       </html>
     }]
-  }
+  }]
 }

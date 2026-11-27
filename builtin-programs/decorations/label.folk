@@ -1,10 +1,11 @@
+dict assign [import lib/linalg.tcl] min
+
 When /thing/ has resolved geometry /geom/ {
     When the collected results for [list /someone/ wishes $thing is labelled /text/ with /...options/] are /results/ {
         set text [join [lmap result $results {dict get $result text}] "\n"]
         if {$text eq ""} { return }
 
-        set width [dict get $geom width]
-        set height [dict get $geom height]
+        dict assign $geom width height
 
         set maxLength 0
         foreach line [split $text "\n"] {
@@ -15,7 +16,7 @@ When /thing/ has resolved geometry /geom/ {
         }
 
         if {$maxLength == 0} { return }
-        set scale [::math::min 0.02 [/ 0.45 $maxLength]]
+        set scale [min 0.02 [/ 0.45 $maxLength]]
 
         # Set default scale based on longest line length.
         # Scale inversely with length to keep text readable.
@@ -29,9 +30,9 @@ When /thing/ has resolved geometry /geom/ {
         if {[dict exists $geom top] &&
             [dict exists $geom tagSize] &&
             [dict exists $geom bottom]} {
-            dict set options position \
+            set options::position \
                 [list [expr {$width / 2.0}] \
-                    [expr {[dict get $geom top] + [dict get $geom tagSize] + [dict get $geom bottom] / 2.0}]]
+                    [expr {$geom::top + $geom::tagSize + $geom::bottom / 2.0}]]
         }
 
         # FIXME: support per-label options; right now, this just
@@ -39,9 +40,9 @@ When /thing/ has resolved geometry /geom/ {
         # be red and another wants to be blue, they'll both be
         # whatever the last label wants to be.)
         foreach result $results {
-            set options [dict merge $options [dict get $result options]]
+            set options [dict merge $options $result::options]
         }
-        dict set options text $text
+        set options::text $text
         Wish to draw text onto $thing with {*}$options
     }
 }
